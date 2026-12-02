@@ -5,7 +5,6 @@ node_modules/
 www/fonts/
 
 # Built / signed APKs (they now sit in the project root)
-*.apk
 *.aab
 
 # Signing keys: never commit these
