@@ -1,0 +1,28 @@
+{
+  "name": "datta-mandir-donations",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline donation book for Datta Mandir, Ugar Khurd (Marathi / Kannada / English)",
+  "scripts": {
+    "fonts": "node scripts/copy-fonts.mjs",
+    "test": "node scripts/test-core.mjs",
+    "sync": "npx cap sync android",
+    "open": "npx cap open android",
+    "apk": "npm run fonts && npx cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "latest",
+    "@capacitor/app": "latest",
+    "@capacitor/core": "latest",
+    "@capacitor/filesystem": "latest",
+    "@capacitor/share": "latest"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "latest",
+    "@fontsource/noto-sans-devanagari": "latest",
+    "@fontsource/noto-sans-kannada": "latest",
+    "@fontsource/noto-serif-devanagari": "latest",
+    "@fontsource/noto-serif-kannada": "latest"
+  }
+}

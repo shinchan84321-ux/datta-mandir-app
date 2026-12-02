@@ -1,0 +1,9 @@
+{
+  "appId": "in.dattamandir.donations",
+  "appName": "Datta Mandir Daan",
+  "webDir": "www",
+  "backgroundColor": "#F4E9D6",
+  "android": {
+    "allowMixedContent": false
+  }
+}
