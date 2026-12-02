@@ -1,3 +1,21 @@
+# Dependencies
 node_modules/
-android/
+
+# Fonts are large; copy them into www/fonts manually on a new machine
 www/fonts/
+
+# Built / signed APKs (they now sit in the project root)
+*.apk
+*.aab
+
+# Signing keys: never commit these
+*.jks
+*.keystore
+keystore.properties
+
+# Editor / OS junk
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
