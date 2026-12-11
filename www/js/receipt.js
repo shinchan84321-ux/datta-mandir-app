@@ -173,6 +173,9 @@ window.Receipt = (function () {
     y += 128;
 
     /* donor name (as typed) */
+    var donorMob = d.mobile
+      ? "\u092E\u094B. / \u0CAE\u0CCA. / Mob: " + C.toAsciiDigits(d.mobile)
+      : "";
     y = drawBlock(
       ctx,
       left,
@@ -182,6 +185,7 @@ window.Receipt = (function () {
       d.name,
       50,
       "name",
+      donorMob,
     );
 
     /* type */
@@ -333,10 +337,23 @@ window.Receipt = (function () {
   }
 
   /* label + (wrapped) value block with underline; returns next y */
-  function drawBlock(ctx, x, y, maxW, label, value, startPx, kind) {
+  function drawBlock(ctx, x, y, maxW, label, value, startPx, kind, rightText) {
     ctx.textAlign = "left";
     ctx.fillStyle = MUTED;
-    var lpx = fit(ctx, label, 400, SANS, 24, 14, maxW);
+    var labelW = maxW;
+    if (rightText) {
+      /* e.g. donor mobile, shown at the right end of the label row */
+      var rpx = fit(ctx, rightText, 600, SANS, 26, 16, maxW * 0.42);
+      ctx.font = font(600, rpx, SANS);
+      var rw = ctx.measureText(rightText).width;
+      ctx.textAlign = "right";
+      ctx.fillStyle = INK;
+      ctx.fillText(rightText, x + maxW, y);
+      ctx.textAlign = "left";
+      ctx.fillStyle = MUTED;
+      labelW = maxW - rw - 30;
+    }
+    var lpx = fit(ctx, label, 400, SANS, 24, 14, labelW);
     ctx.font = font(400, lpx, SANS);
     ctx.fillText(label, x, y);
     ctx.fillStyle = INK;
