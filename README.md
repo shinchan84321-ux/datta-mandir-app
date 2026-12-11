@@ -1,67 +1,195 @@
-# Datta Mandir Daan – offline donation book (Android)
+# Datta Mandir App
 
-Marathi / Kannada / English donation bookkeeping for **Datta Mandir, Ugar Khurd**.
-Built with **Capacitor** (web UI wrapped in a native Android app). All data stays on the phone; no internet is needed.
+Offline donation bookkeeping app for **Datta Mandir, Ugar Khurd**. It runs on Android phones at the temple counters, in **Marathi, Kannada and English**. All data stays on the phone and no internet is needed.
 
-## Build the APK
+## Features
 
-You need: **Node.js 20+** and **Android Studio** (it brings the Android SDK and a JDK).
+- Add donations: donor name (typed in any of the three languages), donor mobile (optional), type (Donation / Food Donation / Abhishek / Other), amount, payment mode (Cash / UPI).
+- History with search and filters, and analytics by type, payment mode, operator and day.
+- Trilingual **PDF receipt** (name as typed, amount in English digits and words). The donor's mobile number is printed on the receipt when entered. Receipt layout is built in `www/js/receipt.js`.
+- **Send the receipt on WhatsApp** straight to the donor's number. WhatsApp Business is tried first, then normal WhatsApp. The PDF is a temporary file that is deleted automatically, and the operator still taps Send.
+- **Operator name** stored with every entry (set in the Data tab). It appears in the Excel export, not on the receipt.
+- **Excel export** for a single day or a date range (with Summary sheet).
+- **Backup export / import (JSON)** to move data between phones, or to combine several operators' data on one phone. Duplicates are skipped, and the newest edit of an entry wins.
+- Beige and orange-brown theme, Devanagari and Kannada fonts bundled for offline use.
 
-```bash
-cd datta-mandir-app
-npm install                 # downloads Capacitor + the Noto fonts (needs internet once)
-npm run fonts               # copies the fonts into www/fonts so the app works offline
-npx cap add android         # creates the android/ project (first time only)
-npx cap sync android        # copies www/ into the Android project
-npx cap open android        # opens Android Studio
-```
+## Technical specifications
 
-In Android Studio: wait for Gradle sync, then **Build ▸ Build Bundle(s) / APK(s) ▸ Build APK(s)**.
-The file is `android/app/build/outputs/apk/debug/app-debug.apk`.
+| Item | Choice |
+|---|---|
+| App type | Web app (HTML / CSS / plain JavaScript) wrapped as a native Android app |
+| Framework | **Capacitor 8** (`@capacitor/android`, `core`, `app`, `filesystem`, `share`) |
+| App ID / name | `in.dattamandir.donations` / "Datta Mandir Daan" (`capacitor.config.json`) |
+| UI | Vanilla JS, no UI framework; strings for all three languages in `www/js/i18n.js` |
+| Storage | `localStorage` on the device (key `dm_store_v1`), fully offline |
+| Receipt | Drawn on an HTML canvas (correct Devanagari and Kannada shaping), saved as JPEG inside a small built-in PDF writer |
+| Excel | Built-in no-dependency XLSX writer (SpreadsheetML in a zip) |
+| Fonts | Noto Sans / Serif for Devanagari and Kannada (`@fontsource/*`, copied to `www/fonts`) |
+| Native code | Java, package `in.dattamandir.donations`: three small files (see below) |
+| Build | Gradle (Android), JDK 21, Android SDK Platform 36, Build-Tools 35.0.0 |
+| Tests | `npm test` runs `scripts/test-core.mjs` (money, dates, import / merge, Excel and other logic) |
 
-Command-line alternative (needs JAVA_HOME set to the JDK Capacitor asks for; `npx cap doctor` shows requirements):
-
-```bash
-npm run apk                 # = fonts + sync + gradlew assembleDebug
-```
-
-Install: copy the APK to the phone and open it (allow "install unknown apps"), or `adb install -r app-debug.apk`.
-
-For a signed release APK / Play Store bundle: Android Studio ▸ **Build ▸ Generate Signed Bundle / APK**.
-
-After you change anything in `www/`, run `npx cap sync android` and rebuild.
-
-## App icon (optional)
-
-```bash
-npm i -D @capacitor/assets
-# put a 1024x1024 icon at assets/icon-only.png, then:
-npx capacitor-assets generate --android
-```
-
-## Using the app
-
-* **Language**: EN / मराठी / ಕನ್ನಡ buttons at the top. Names and the "other" type can be typed in any language –
-  add the Marathi and Kannada keyboards in Gboard (Settings ▸ System ▸ Languages ▸ On-screen keyboard).
-* **Receipts**: tap an entry (or save a new one) ▸ *Download receipt (PDF)* or *Share as image*.
-  Labels are printed in Marathi + Kannada + English; the donor name appears as typed; the amount is in English numerals and English words.
-* **Excel**: *Data* tab ▸ single day or date range. The *History* tab can also export whatever filter is currently applied.
-* **Move data to another phone**: *Data* tab ▸ *Export backup file* ▸ send the file ▸ on the other phone *Import from backup file*
-  (Merge = add new entries; Replace = overwrite). Give each phone its own receipt prefix (e.g. A / B) in *Temple details* so numbers never clash.
-  Deleted entries are not removed by *Merge*; use *Replace* for an exact copy.
-* **Back up regularly**: data lives only in the app's storage – uninstalling the app or clearing its data erases it.
-
-## Files
+## File structure
 
 ```
-www/index.html          screen shell
-www/css/style.css       beige / orange-brown theme
-www/js/i18n.js          Marathi, Kannada, English texts (UI + receipt)
-www/js/core.js          storage, filters, analytics, XLSX + PDF writers
-www/js/receipt.js       trilingual receipt drawing
-www/js/app.js           screens and actions
-scripts/copy-fonts.mjs  offline font setup
-scripts/test-core.mjs   logic tests (npm test)
+datta-mandir-app/
+├─ capacitor.config.json     App id, app name, web folder (www)
+├─ package.json              Dependencies and npm scripts
+├─ .gitignore
+├─ README.md
+├─ scripts/
+│  ├─ copy-fonts.mjs         Copies Noto fonts from node_modules into www/fonts
+│  ├─ test-core.mjs          Logic tests (npm test)
+│  └─ patch-manifest.mjs     Adds the "Share to this app" entries to AndroidManifest.xml
+├─ www/                      THE APP (everything the user sees)
+│  ├─ index.html
+│  ├─ css/style.css          Theme and layout
+│  ├─ fonts/                 Created by `npm run fonts`, not in git
+│  └─ js/
+│     ├─ i18n.js             All UI text (en / mr / kn) and receipt wording
+│     ├─ core.js             Storage, validation, import / merge, analytics, Excel and PDF writers
+│     ├─ receipt.js          Receipt drawing (canvas)
+│     └─ app.js              Screens, forms, buttons, WhatsApp and backup flows
+└─ android/                  Generated by Capacitor; native project
+   └─ app/src/main/
+      ├─ AndroidManifest.xml
+      ├─ res/                Icons, colours
+      └─ java/in/dattamandir/donations/
+         ├─ MainActivity.java            Registers the two plugins
+         ├─ WhatsAppSharePlugin.java     Opens WhatsApp Business / WhatsApp on the donor's chat with the PDF
+         └─ BackupPickerPlugin.java      Opens the file picker, and receives files shared into the app
 ```
 
-Temple names (all three languages) can be edited in the app under *Data ▸ Temple details & receipts*.
+## One-time setup (new computer)
+
+Install:
+- **Node.js 22+**
+- **Android Studio** (it installs the Android SDK and a JDK 21; add SDK Platform 36 and Build-Tools 35.0.0 in SDK Manager)
+
+Set JDK 21 for every new PowerShell window (JDK 27 breaks the build):
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+```
+
+Then, in the project folder:
+
+```powershell
+npm install
+npm run fonts          # copy fonts into www/fonts
+npx cap add android    # only if the android/ folder does not exist yet
+node scripts/patch-manifest.mjs   # lets the app receive shared backup files (safe to repeat)
+```
+
+`android/local.properties` must contain the SDK path, for example `sdk.dir=C\:\\Users\\DELL\\AppData\\Local\\Android\\Sdk`. Android Studio creates it when it opens the project.
+
+## Making changes
+
+| To change | Edit |
+|---|---|
+| Screen text, labels, translations | `www/js/i18n.js` (add the text for `en`, `mr` and `kn`) |
+| Receipt layout or content | `www/js/receipt.js` (wording in `RECEIPT_TEXT` in `i18n.js`) |
+| Forms, buttons, screens | `www/js/app.js` |
+| Storage, validation, Excel, backup logic | `www/js/core.js` (run `npm test` afterwards) |
+| Colours and styling | `www/css/style.css` |
+| App name | `capacitor.config.json` (`appName`) and `android/app/src/main/res/values/strings.xml` |
+| Icon | Replace the images in `resources/` and run `npx @capacitor/assets generate --android`, or replace the `mipmap` files in `android/app/src/main/res` |
+| WhatsApp or file-picker behaviour | The Java files in `android/app/src/main/java/in/dattamandir/donations/` |
+
+**After any change in `www/`**, copy it into the Android project:
+
+```powershell
+npx cap sync android
+```
+
+Without this, the phone keeps showing the old app. Give every APK a new file name (v7, v8 and so on) so phones and chat apps don't reuse an old copy.
+
+## Test build (debug APK)
+
+```powershell
+npm test
+npx cap sync android
+cd android
+.\gradlew --stop
+.\gradlew assembleDebug
+cd ..
+```
+
+The file is `android\app\build\outputs\apk\debug\app-debug.apk`. Copy it with a new name and install it on a phone.
+
+## Signed release APK (for sharing with counters)
+
+The release APK must be signed, or the phone says "App not installed as package appears to be invalid".
+
+### Create the key (only once, ever)
+
+```powershell
+keytool -genkeypair -v -keystore D:\keys\datta-mandir.jks -alias datta -keyalg RSA -keysize 2048 -validity 10000
+```
+
+Keep `D:\keys\datta-mandir.jks` and its password safe, and back them up outside the project. **Every future update must be signed with this same key**, otherwise phones cannot install it over the existing app, and the donation data would have to be backed up and restored. Never commit the key to git.
+
+### Build and sign each release
+
+Run from the project folder, and change `v7` for every release:
+
+```powershell
+cd D:\Projects\projects_101\side_projects\datta-mandir-app
+
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+$bt  = "C:\Users\DELL\AppData\Local\Android\Sdk\build-tools\35.0.0"
+$in  = "$PWD\android\app\build\outputs\apk\release\app-release-unsigned.apk"
+$ali = "$PWD\android\app\build\outputs\apk\release\aligned.apk"
+$out = "$PWD\DattaMandir-v7.apk"
+
+# 1. Build
+npm test
+npx cap sync android
+Push-Location android
+.\gradlew --stop
+.\gradlew assembleRelease
+Pop-Location
+
+# 2. Align and sign (asks for the keystore password)
+Remove-Item $ali, $out -ErrorAction SilentlyContinue
+& "$bt\zipalign.exe" -f -p 4 $in $ali
+& "$bt\apksigner.bat" sign --ks D:\keys\datta-mandir.jks --ks-key-alias datta --out $out $ali
+
+# 3. Verify (should print "Verifies")
+& "$bt\apksigner.bat" verify --verbose $out
+```
+
+`DattaMandir-v7.apk` in the project folder is the file to share. Counters install it by opening it on the phone and allowing "Install from this source". Installing a newer version over the old one keeps the donation data.
+
+## Using the app: backups and combining data
+
+- **Back up regularly:** Data tab → Export backup, and send the file to yourself (WhatsApp, Drive).
+- **Move to another phone:** export on the old phone, send the file, then import it on the new phone.
+- **Combine all operators' data on one phone:** every operator exports a backup and sends it to one person. That person imports them in one of two ways:
+  1. Data tab → Import, then select all the files together.
+  2. If the phone's picker doesn't show `.json` files: in the **Files** app select the backup files → **Share** → choose **Datta Mandir** in the share list.
+
+  A preview shows what is new, updated or already present before anything is changed. Choose **Merge**. Receipt numbers carry a per-phone prefix (set in the Data tab) so numbers from different phones don't clash.
+- **Operator name:** each phone should have its operator's name set in the Data tab before entering donations. It is stored with each entry and used in the Excel analysis.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| Phone shows the old app after a change | Run `npx cap sync android`, rebuild, use a new APK file name |
+| `Cannot find a Java installation matching languageVersion=21` | Set `JAVA_HOME` to the Android Studio `jbr` folder, then `.\gradlew --stop` |
+| jlink / JDK 27 error | Same fix, since JDK 27 is not supported |
+| "App not installed, package invalid" | The APK is unsigned; do the signing steps |
+| "App not installed" when updating | The APK was signed with a different key than the installed app |
+| `zipalign.bat` not found | It is `zipalign.exe` (only `apksigner` is a `.bat`) |
+| Signing variables are empty (`\zipalign.exe` not found) | Run the whole signing block together; PowerShell variables don't carry over to new windows |
+| Share list does not show the app | Run `node scripts/patch-manifest.mjs`, then rebuild |
+| Import picker only shows images / PDFs | Use Files app → Share → Datta Mandir |
+| WhatsApp button missing | Only appears when a valid 10-digit donor mobile is entered |
+| Marathi / Kannada text shows boxes | Run `npm run fonts` and check that `www/fonts` exists, then sync and rebuild |
+| Changes to `android/` not in git | Make sure the root `.gitignore` does not contain `android/` (Capacitor's own `android/.gitignore` already skips build output) |
+
+## Notes
+
+- The WhatsApp direct-chat feature uses an unofficial Android mechanism; WhatsApp can change it in an update. If it ever stops opening the chat, the app falls back to the normal share sheet.
+- Data lives only in the app's storage on each phone. Uninstalling the app or clearing its data deletes it, so keep backups.
